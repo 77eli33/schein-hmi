@@ -15,11 +15,11 @@ pub async fn server_setup() -> (TcpListener, Router) {
         )
         .route(
             endpoints::DOOR_CLOSED_ENDPOINT,
-            post(endpoints::door_closed_endpoint_handler)
+            post(endpoints::door_is_closed_endpoint_handler)
         )
         .route(
             endpoints::DOOR_OPENED_ENDPOINT,
-            post(endpoints::door_opened_endpoint_handler)
+            post(endpoints::door_is_opened_endpoint_handler)
         );
 
     let address = format!("{}:{}", SERVER_IP, SERVER_PORT);
