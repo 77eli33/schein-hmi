@@ -1,26 +1,30 @@
+use crate::tui::App;
 use axum::Router;
 use axum::routing::{get, post};
+use std::sync::Arc;
 use tokio::net::TcpListener;
+use tokio::sync::Mutex;
 
 use crate::endpoints;
 
 const SERVER_IP: &str = "127.0.0.1";
 const SERVER_PORT: u16 = 8081;
 
-pub async fn server_setup() -> (TcpListener, Router) {
+pub async fn server_setup(app_state: Arc<Mutex<App>>) -> (TcpListener, Router) {
     let app = Router::new()
         .route(
             endpoints::HEALTH_ENDPOINT,
-            get(endpoints::health_endpoint_handler)
+            get(endpoints::health_endpoint_handler),
         )
         .route(
             endpoints::DOOR_CLOSED_ENDPOINT,
-            post(endpoints::door_is_closed_endpoint_handler)
+            post(endpoints::door_is_closed_endpoint_handler),
         )
         .route(
             endpoints::DOOR_OPENED_ENDPOINT,
-            post(endpoints::door_is_opened_endpoint_handler)
-        );
+            post(endpoints::door_is_opened_endpoint_handler),
+        )
+        .with_state(app_state);
 
     let address = format!("{}:{}", SERVER_IP, SERVER_PORT);
 
