@@ -20,6 +20,9 @@ const COLOR_RESET: Color = Color::Rgb(177, 47, 59);
 pub struct App {
     is_opened: bool,
     is_closed: bool,
+    is_motor_ready: bool,
+    is_motor_on: bool,
+    has_motor_error: bool,
 }
 
 struct Hitboxes {
@@ -32,6 +35,9 @@ impl App {
         Self {
             is_opened: false,
             is_closed: false,
+            is_motor_ready: false,
+            is_motor_on: false,
+            has_motor_error: false,
         }
     }
 
@@ -41,6 +47,18 @@ impl App {
 
     pub fn set_closed(&mut self, value: bool) {
         self.is_closed = value;
+    }
+
+    pub fn set_motor_ready(&mut self, value: bool) {
+        self.is_motor_ready = value;
+    }
+
+    pub fn set_motor_on(&mut self, value: bool) {
+        self.is_motor_on = value;
+    }
+
+    pub fn set_motor_error(&mut self, value: bool) {
+        self.has_motor_error = value;
     }
 }
 

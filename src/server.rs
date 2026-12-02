@@ -7,7 +7,7 @@ use tokio::sync::Mutex;
 
 use crate::endpoints;
 
-const SERVER_IP: &str = "127.0.0.1";
+const SERVER_IP: &str = "0.0.0.0";
 const SERVER_PORT: u16 = 8081;
 
 pub async fn server_setup(app_state: Arc<Mutex<App>>) -> (TcpListener, Router) {
@@ -23,6 +23,18 @@ pub async fn server_setup(app_state: Arc<Mutex<App>>) -> (TcpListener, Router) {
         .route(
             endpoints::DOOR_OPENED_ENDPOINT,
             post(endpoints::door_is_opened_endpoint_handler),
+        )
+        .route(
+            endpoints::MOTOR_IS_READY_ENDPOINT,
+            post(endpoints::motor_is_ready_endpoint_handler),
+        )
+        .route(
+            endpoints::MOTOR_HAS_ERROR_ENDPOINT,
+            post(endpoints::motor_has_error_endpoint_handler),
+        )
+        .route(
+            endpoints::MOTOR_IS_ON_ENDPOINT,
+            post(endpoints::motor_is_on_endpoint_handler),
         )
         .with_state(app_state);
 
