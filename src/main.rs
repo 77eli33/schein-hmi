@@ -12,13 +12,15 @@ use crate::tui::App;
 async fn main() {
     let app = Arc::new(Mutex::new(tui::App::new()));
 
-    let (listener, app) = server::server_setup(Arc::clone(&app)).await;
+    //let (listener, app) = server::server_setup(Arc::clone(&app)).await;
 
-    let client = client::client_setup();
+    let http_client = client::client_setup();
 
-    client::open_door(&client).await;
+    let result = client::open_door(&http_client).await;
 
-    axum::serve(listener, app).await.unwrap();
+    println!("{:?}", result);
+
+    //axum::serve(listener, app).await.unwrap();
 
     //tui::run(Arc::clone(&app)).await.unwrap();
 }
