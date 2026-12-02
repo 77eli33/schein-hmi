@@ -67,7 +67,7 @@ pub async fn motor_has_error_endpoint_handler(
     Json(data): Json<SensorValue>,
 ) -> StatusCode {
     let mut app = app.lock().await;
-    app.set_motor_on(data.value);
+    app.set_motor_error(data.value);
 
     StatusCode::NO_CONTENT
 }
