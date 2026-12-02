@@ -1,3 +1,4 @@
+use crate::client;
 use crossterm::event::{self, Event, KeyCode};
 use crossterm::event::{DisableMouseCapture, EnableMouseCapture, MouseButton, MouseEventKind};
 use crossterm::execute;
@@ -7,6 +8,7 @@ use ratatui::layout::{Alignment, Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Style};
 use ratatui::widgets::BorderType;
 use ratatui::widgets::{Block, Borders, Paragraph};
+use reqwest::Client;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::Mutex;
@@ -28,6 +30,7 @@ pub struct App {
 struct Hitboxes {
     open: Rect,
     close: Rect,
+    reset: Rect,
 }
 
 impl App {
@@ -38,6 +41,28 @@ impl App {
             is_motor_ready: false,
             is_motor_on: false,
             has_motor_error: false,
+        }
+    }
+
+    pub async fn initialize(&mut self, http_client: &Client) {
+        if let Ok(value) = client::get_door_is_opened(http_client).await {
+            self.set_opened(value);
+        }
+
+        if let Ok(value) = client::get_door_is_closed(http_client).await {
+            self.set_closed(value);
+        }
+
+        if let Ok(value) = client::get_motor_is_ready(http_client).await {
+            self.set_motor_ready(value);
+        }
+
+        if let Ok(value) = client::get_motor_is_on(http_client).await {
+            self.set_motor_on(value);
+        }
+
+        if let Ok(value) = client::get_motor_has_error(http_client).await {
+            self.set_motor_error(value);
         }
     }
 
@@ -62,7 +87,7 @@ impl App {
     }
 }
 
-pub async fn run(app: Arc<Mutex<App>>) -> std::io::Result<()> {
+pub async fn run(app: Arc<Mutex<App>>, http_client: Client) -> std::io::Result<()> {
     let mut terminal = ratatui::init();
 
     execute!(std::io::stdout(), EnableMouseCapture)?;
@@ -71,6 +96,7 @@ pub async fn run(app: Arc<Mutex<App>>) -> std::io::Result<()> {
         let mut hitboxes = Hitboxes {
             open: Rect::default(),
             close: Rect::default(),
+            reset: Rect::default(),
         };
 
         {
@@ -94,9 +120,23 @@ pub async fn run(app: Arc<Mutex<App>>) -> std::io::Result<()> {
                         let position = Position::new(mouse.column, mouse.row);
 
                         if hitboxes.open.contains(position) {
-                            // Open door
+                            let client = http_client.clone();
+
+                            tokio::spawn(async move {
+                                client::open_door(&client).await;
+                            });
                         } else if hitboxes.close.contains(position) {
-                            // Close door
+                            let client = http_client.clone();
+
+                            tokio::spawn(async move {
+                                client::close_door(&client).await;
+                            });
+                        } else if hitboxes.reset.contains(position) {
+                            let client = http_client.clone();
+
+                            tokio::spawn(async move {
+                                client::reset_simulation(&client).await;
+                            });
                         }
                     }
                 }
@@ -123,9 +163,49 @@ fn render(frame: &mut Frame, app: &App) -> Hitboxes {
 
     render_bool_indicator(frame, closed_area, " is_door_closed ", app.is_closed);
 
+    render_bool_indicator(
+        frame,
+        Rect::new(38, 2, 30, 5),
+        " is_motor_ready ",
+        app.is_motor_ready,
+    );
+
+    render_bool_indicator(
+        frame,
+        Rect::new(38, 8, 30, 5),
+        " is_motor_on ",
+        app.is_motor_on,
+    );
+
+    render_bool_indicator(
+        frame,
+        Rect::new(38, 14, 30, 5),
+        " has_motor_error ",
+        app.has_motor_error,
+    );
     let controls_area = Rect::new(4, 16, 24, 11);
 
-    render_door_controls(frame, controls_area)
+    let mut hitboxes = render_door_controls(frame, controls_area);
+
+    let reset_area = Rect::new(38, 20, 24, 7);
+    let block = Block::default()
+        .title(" Simulator Reset ")
+        .borders(Borders::ALL)
+        .border_type(BorderType::Plain);
+
+    let inner = block.inner(reset_area);
+    frame.render_widget(block, reset_area);
+
+    let buttons = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([Constraint::Length(3)])
+        .margin(1)
+        .split(inner);
+
+    render_button(frame, buttons[0], "RESET", COLOR_RESET);
+    hitboxes.reset = buttons[0];
+
+    hitboxes
 }
 
 fn render_bool_indicator(frame: &mut Frame, area: Rect, title: &str, value: bool) {
@@ -191,5 +271,6 @@ fn render_door_controls(frame: &mut Frame, area: Rect) -> Hitboxes {
     Hitboxes {
         open: buttons[1],
         close: buttons[0],
+        reset: Rect::default(),
     }
 }

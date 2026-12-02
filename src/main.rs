@@ -10,17 +10,22 @@ use crate::tui::App;
 
 #[tokio::main]
 async fn main() {
-    let app = Arc::new(Mutex::new(tui::App::new()));
-
-    //let (listener, app) = server::server_setup(Arc::clone(&app)).await;
-
     let http_client = client::client_setup();
 
-    let result = client::open_door(&http_client).await;
+    // Create App object
+    let mut app = tui::App::new();
 
-    println!("{:?}", result);
+    // Initialize App Object with Sesnor Value via GET
+    app.initialize(&http_client).await;
 
-    //axum::serve(listener, app).await.unwrap();
+    // Make App object mutually exclusive (Mutex) and Allow shared Ownership (Arc)
+    let app = Arc::new(Mutex::new(app));
 
-    //tui::run(Arc::clone(&app)).await.unwrap();
+    let (listener, router) = server::server_setup(Arc::clone(&app)).await;
+
+    tokio::spawn(async move {
+        axum::serve(listener, router).await.unwrap();
+    });
+
+    tui::run(Arc::clone(&app), http_client).await.unwrap();
 }

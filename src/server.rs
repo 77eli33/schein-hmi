@@ -8,7 +8,7 @@ use tokio::sync::Mutex;
 use crate::endpoints;
 
 const SERVER_IP: &str = "0.0.0.0";
-const SERVER_PORT: u16 = 8080;
+const SERVER_PORT: u16 = 8081;
 
 pub async fn server_setup(app_state: Arc<Mutex<App>>) -> (TcpListener, Router) {
     let app = Router::new()
