@@ -1,5 +1,6 @@
 use reqwest::Client;
 use serde::Deserialize;
+use std::fmt;
 use std::time::Duration;
 
 const CONTROL_IP: &str = "0.0.0.0";
@@ -28,11 +29,32 @@ pub enum CommandResult {
     ConnectionError,
 }
 
+impl fmt::Display for CommandResult {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Accepted => f.write_str("Command accepted"),
+            Self::Rejected => f.write_str("Command rejected"),
+            Self::UnexpectedStatus(status) => write!(f, "Unexpected HTTP status: {status}"),
+            Self::ConnectionError => f.write_str("Connection error"),
+        }
+    }
+}
+
 #[derive(Debug)]
 pub enum SensorError {
     UnexpectedStatus(u16),
     ConnectionError(reqwest::Error),
     DeserializationError(reqwest::Error),
+}
+
+impl fmt::Display for SensorError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::UnexpectedStatus(status) => write!(f, "Unexpected HTTP status: {status}"),
+            Self::ConnectionError(error) => write!(f, "Connection error: {error}"),
+            Self::DeserializationError(error) => write!(f, "Deserialization error: {error}"),
+        }
+    }
 }
 
 pub fn client_setup() -> Client {

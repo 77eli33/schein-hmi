@@ -6,8 +6,6 @@ mod tui;
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
-use crate::tui::App;
-
 #[tokio::main]
 async fn main() {
     let http_client = client::client_setup();

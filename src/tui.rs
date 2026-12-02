@@ -115,29 +115,27 @@ pub async fn run(app: Arc<Mutex<App>>, http_client: Client) -> std::io::Result<(
                     }
                 }
 
-                Event::Mouse(mouse) => {
-                    if mouse.kind == MouseEventKind::Down(MouseButton::Left) {
-                        let position = Position::new(mouse.column, mouse.row);
+                Event::Mouse(mouse) if mouse.kind == MouseEventKind::Down(MouseButton::Left) => {
+                    let position = Position::new(mouse.column, mouse.row);
 
-                        if hitboxes.open.contains(position) {
-                            let client = http_client.clone();
+                    if hitboxes.open.contains(position) {
+                        let client = http_client.clone();
 
-                            tokio::spawn(async move {
-                                client::open_door(&client).await;
-                            });
-                        } else if hitboxes.close.contains(position) {
-                            let client = http_client.clone();
+                        tokio::spawn(async move {
+                            client::open_door(&client).await;
+                        });
+                    } else if hitboxes.close.contains(position) {
+                        let client = http_client.clone();
 
-                            tokio::spawn(async move {
-                                client::close_door(&client).await;
-                            });
-                        } else if hitboxes.reset.contains(position) {
-                            let client = http_client.clone();
+                        tokio::spawn(async move {
+                            client::close_door(&client).await;
+                        });
+                    } else if hitboxes.reset.contains(position) {
+                        let client = http_client.clone();
 
-                            tokio::spawn(async move {
-                                client::reset_simulation(&client).await;
-                            });
-                        }
+                        tokio::spawn(async move {
+                            client::reset_simulation(&client).await;
+                        });
                     }
                 }
 
